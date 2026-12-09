@@ -96,3 +96,19 @@ At roughly one calendar a week, even the most expensive option is under $50 a ye
 ## 8. Process note
 
 Ask whoever pulls the calendar to use the report's Export to PDF instead of printing to PDF. The fallback handles printed copies, but clean exports stay cheaper and faster.
+
+## 9. Bake-off result and decision (2026-12-09)
+
+Run with `scripts/calendar_eval_vision.py` (8 models, both shapes, golden page plus the three printed uploads; total Bedrock spend about $9). Full results in `out/calendar_eval_vision/summary.md` and `eval.xlsx`.
+
+| Option | Golden full-row acc (adjusted) | Agreement with Opus 5.5 on printed uploads | $/printed calendar | Serial latency |
+|---|---|---|---|---|
+| Opus 5.5 one-step | 100% | reference | 0.71 | ~196s |
+| Sonnet 5.5 one-step | 98.2% | 97.8% | 0.37 | ~142s |
+| Haiku 5.5 two-step | 98.2% | 93.9% | 0.04 | ~136s |
+| Haiku 5.5 one-step | 96.4% | 92.4% | 0.014 | ~59s |
+| Mistral Large 3 two-step | 82.1% | 84.8% | 0.05 | ~118s |
+
+"Adjusted" counts the golden row "Mob Psycho 100 Celebrates Its 10th Anniv" as correct when a model reconstructs "Anniversary", which the prompt asks for; unadjusted figures are 1.8 points lower. GPT-5.5 one-step dropped most rows on multi-page uploads, Qwen3-VL one-step returned empty rows, and Pixtral and Mistral one-step scored 25-48%.
+
+Decision: Claude Sonnet 5.5 (`us.anthropic.claude-sonnet-5-5`), one-step, pages processed in order with the previous page's last release date passed as context. The latency budget is raised from 120s to 180s because the job runs asynchronously. Two-step was rejected because the Mistral text step introduced the errors (article reordering, studio codes not printed, dropped wrapped lines), not the transcription.

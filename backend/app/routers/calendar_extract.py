@@ -74,6 +74,7 @@ def _serialize_job(job) -> dict:
         "is_release_calendar": job.is_release_calendar,
         "classification_reason": job.classification_reason,
         "rows_extracted": job.rows_extracted,
+        "extraction_mode": job.extraction_mode,
         "created_at": job.created_at.isoformat() if job.created_at else None,
         "output_url": (
             f"/api/v1/calendar-extract/jobs/{job.id}/download"

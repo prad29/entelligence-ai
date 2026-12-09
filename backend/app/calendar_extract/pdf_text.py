@@ -21,6 +21,7 @@ rows, or a genuinely single-column layout) — correctness degrades to
 from __future__ import annotations
 
 import re
+from dataclasses import dataclass
 
 _DATE_TOKEN_RE = re.compile(r"^\d{1,2}/\d{1,2}$")
 _MIN_CLUSTER_GAP = 25.0
@@ -69,3 +70,47 @@ def extract_calendar_text(pdf_bytes: bytes) -> str:
 
     with pdfplumber.open(__import__("io").BytesIO(pdf_bytes)) as pdf:
         return "\n".join(_extract_page_text(page) for page in pdf.pages)
+
+
+# ----------------------------------------------------------------------------
+# Text-layer health check
+#
+# Calendars printed to PDF through the "Adobe PDF" printer (PScript5 +
+# Acrobat Distiller) instead of exported from the report carry Type3 fonts
+# with no ToUnicode map: the page renders fine but pdfplumber reads
+# "(cid:0)(cid:2)...". Such files go to the vision fallback (vision.py)
+# instead of the text classifier, which would reject them as "garbled".
+# ----------------------------------------------------------------------------
+
+
+_CID_RE = re.compile(r"\(cid:\d+\)")
+_ANY_DATE_RE = re.compile(r"\b\d{1,2}/\d{1,2}\b")
+_STUDIO_CODE_RE = re.compile(r"\[[A-Z0-9][A-Z0-9 /&.\-]*\]")
+_MAX_CID_RATIO = 0.20
+_MIN_CHARS_FOR_SIGNAL_CHECK = 500
+
+
+@dataclass
+class TextLayerHealth:
+    ok: bool
+    cid_ratio: float
+    reason: str
+
+
+def text_layer_health(text: str) -> TextLayerHealth:
+    """Whether `text` is usable for the text path. Not ok when there is no
+    text at all, when `(cid:N)` placeholders make up more than 20% of the
+    non-whitespace characters, or when a non-trivial amount of text has no
+    M/D date and no [STUDIO] code anywhere."""
+    compact = re.sub(r"\s+", "", text or "")
+    if not compact:
+        return TextLayerHealth(False, 0.0, "no extractable text")
+    cid_chars = sum(len(m) for m in _CID_RE.findall(compact))
+    ratio = cid_chars / len(compact)
+    if ratio > _MAX_CID_RATIO:
+        return TextLayerHealth(False, round(ratio, 3),
+                               f"{ratio:.0%} of the text is unmapped glyphs (printed/Type3 fonts)")
+    if (len(compact) >= _MIN_CHARS_FOR_SIGNAL_CHECK
+            and not _ANY_DATE_RE.search(text) and not _STUDIO_CODE_RE.search(text)):
+        return TextLayerHealth(False, round(ratio, 3), "text has no dates or studio codes")
+    return TextLayerHealth(True, round(ratio, 3), "ok")

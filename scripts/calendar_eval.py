@@ -86,7 +86,10 @@ MODELS: dict[str, Model] = {
     "qwen":      Model("qwen",      "qwen.qwen3-vl-235b-a22b",                      "prompt_only",   0.53, 2.66),
     "haiku45":   Model("haiku45",   "us.anthropic.claude-haiku-4-5-20251001-v1:0",  "output_config", 1.10, 5.50),
     "sonnet5":   Model("sonnet5",   "us.anthropic.claude-sonnet-5",                 "forced_tool",   2.20, 11.00),
-    "mistral":   Model("mistral",   "mistral.mistral-large-3-675b-instruct",        "prompt_only",   2.00, 6.00),
+    # $0.50/$1.50 is Bedrock's us-east-1 list price (checked 2026-12-09); the
+    # 2026-09-07 run used $2.00/$6.00, so out/calendar_eval/summary.md
+    # overstates mistral's cost about 4x.
+    "mistral":   Model("mistral",   "mistral.mistral-large-3-675b-instruct",        "prompt_only",   0.50, 1.50),
 }
 
 # ----------------------------------------------------------------------------

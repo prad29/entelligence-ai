@@ -768,6 +768,9 @@ class CalendarExtractJob(SQLModel, table=True):
     classification_reason: Optional[str] = None
     rows_extracted: int = Field(default=0)
     model_id: Optional[str] = None
+    # text | vision (vision = unreadable text layer, read from page images);
+    # NULL on rows created before the vision fallback existed, i.e. text.
+    extraction_mode: Optional[str] = None
     error: Optional[str] = None
     created_at: datetime = Field(default_factory=datetime.utcnow)
     completed_at: Optional[datetime] = None

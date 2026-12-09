@@ -17,6 +17,7 @@ export interface CalendarExtractJob {
   is_release_calendar?: boolean | null
   classification_reason?: string | null
   rows_extracted: number
+  extraction_mode?: 'text' | 'vision' | null
   created_at?: string
   output_url?: string
   error?: string

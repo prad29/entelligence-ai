@@ -53,23 +53,30 @@ function JobHistory({ refreshKey }: JobHistoryProps) {
       key: 'status',
       header: 'Status',
       cell: (row) => (
-        <Badge variant={STATUS_VARIANT[row.status] ?? 'default'} className="capitalize">
-          {row.status}
-        </Badge>
+        <span className="inline-flex items-center gap-1.5">
+          <Badge variant={STATUS_VARIANT[row.status] ?? 'default'} className="capitalize">
+            {row.status}
+          </Badge>
+          {row.extraction_mode === 'vision' && (
+            <Badge variant="info" title="Text layer was unreadable; rows were read from page images">
+              Vision
+            </Badge>
+          )}
+        </span>
       ),
     },
     { key: 'rows_extracted', header: 'Rows', cell: (row) => String(row.rows_extracted) },
     {
       key: 'classification_reason',
       header: 'Notes',
-      cell: (row) =>
-        row.status === 'rejected' ? (
-          <span className="text-xs text-zinc-500 dark:text-zinc-400">
-            {row.classification_reason || '—'}
-          </span>
+      cell: (row) => {
+        const note = row.status === 'rejected' ? row.classification_reason : row.error
+        return note ? (
+          <span className="text-xs text-zinc-500 dark:text-zinc-400">{note}</span>
         ) : (
           <span className="text-xs text-zinc-400">—</span>
-        ),
+        )
+      },
     },
     { key: 'created_at', header: 'Uploaded', cell: (row) => formatDate(row.created_at) },
     {

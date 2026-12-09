@@ -316,20 +316,25 @@ class Settings(BaseSettings):
     CALENDAR_EXTRACT_S3_BUCKET: str = "erica-datastore"
     CALENDAR_EXTRACT_S3_REGION: str = "us-east-1"
     # Chosen 2026-09-07 by scripts/calendar_eval.py: a 6-model harness against
-    # a 56-row hand-labeled golden set. The first harness pass had a token-cap
-    # bug (8000 max output tokens truncated nemotron/mistral's more verbose
-    # JSON) and a 60s client timeout too short for sonnet5 — after fixing
-    # both and rerunning, sonnet5 hit 100% full-row accuracy and mistral
-    # 98.2%, both well ahead of haiku45's 89.3%. Chose mistral over sonnet5:
-    # 98.2% vs 100% accuracy for roughly half the cost ($69 vs $128 per 1000
-    # calendars) and half the latency (~34s vs ~64s) — see
-    # out/calendar_eval/summary.md for the full comparison.
+    # a 56-row hand-labeled golden set. sonnet5 hit 100% full-row accuracy and
+    # mistral 98.2%, both well ahead of haiku45's 89.3%. Chose mistral for
+    # roughly half the cost and half the latency (~34s vs ~64s per page) — see
+    # out/calendar_eval/summary.md. (That summary priced mistral at $2/$6 per
+    # 1M tokens; Bedrock's us-east-1 list price is $0.50/$1.50, so its cost
+    # column overstates mistral about 4x.)
     CALENDAR_EXTRACT_MODEL_ID: str = "mistral.mistral-large-3-675b-instruct"
     # Result workbook stays downloadable for 30 days (product decision
     # 2026-09-04) — mirrors DELETED_SHOWTIME_JOB_TTL_HOURS.
     CALENDAR_EXTRACT_JOB_TTL_HOURS: int = 24 * 30
-    # Per-Converse-call budget for one classify or one extract call.
-    CALENDAR_EXTRACT_TIMEOUT_SECONDS: int = 90
+    # Vision fallback for PDFs whose text layer is unreadable (calendars
+    # printed to "Adobe PDF" carry Type3 fonts with no Unicode map). Chosen
+    # 2026-12-09 by scripts/calendar_eval_vision.py: Sonnet 5.5 one-step,
+    # 98.2% golden accuracy, ~$0.37 and ~2.5 min per 3-page calendar — see
+    # docs/plans/2026-12-09-calendar-vision-fallback-design.md.
+    CALENDAR_EXTRACT_VISION_MODEL_ID: str = "us.anthropic.claude-sonnet-5-5"
+    # Bedrock read timeout for one classify, extract or vision call. Dense
+    # chunks and image pages take 60-150s; boto3's own default is 60s.
+    CALENDAR_EXTRACT_TIMEOUT_SECONDS: int = 240
 
     # ── dqscan Settings-page section (cron config + manual trigger) — runs
     # the standalone dqscan/ data-quality scanner (repo root, not an app/
